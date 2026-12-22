@@ -12,7 +12,7 @@ html,body{margin:0}
 img{max-width:100%}
 [hidden]{display:none!important}</style>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=Montserrat:wght@400;500;600;700;800&display=swap');
   :root {
     --bg:#f5f2ee;--surface:#fff;--surface2:#faf9f7;--border:#e4dfd8;
     --text:#1a1714;--text-muted:#8a8078;
@@ -20,21 +20,33 @@ img{max-width:100%}
     --ingreso:#1a6b3c;--ingreso-bg:#f0f8f4;
     --accent:#8b5e3c;--accent-light:#f2ebe3;
     --warn:#b7791f;--warn-bg:#fffbeb;
+    --lujan-verde:#1e5236;--lujan-verde-claro:#2c6b4a;
+    --lujan-dorado:#a08d5b;--lujan-dorado-claro:#e3cc8c;--lujan-dorado-brillo:#f1d98f;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:60px}
-  header{background:var(--text);color:var(--bg);padding:18px 28px 16px;display:flex;align-items:center;justify-content:space-between}
-  .header-left{display:flex;align-items:baseline;gap:12px}
-  header h1{font-family:'DM Serif Display',serif;font-size:20px;letter-spacing:.02em}
-  header .subtitle{font-size:11px;font-weight:300;opacity:.45;letter-spacing:.1em;text-transform:uppercase}
-  .sync-status{font-size:11px;display:flex;align-items:center;gap:6px;opacity:.7}
+
+  .lujan-logo{width:44px;height:44px;border-radius:50%;object-fit:cover;box-shadow:0 2px 6px rgba(0,0,0,.2);flex-shrink:0;background:#f5f2e8}
+  .print-logo{width:72px;height:72px;border-radius:50%;object-fit:cover;flex-shrink:0;background:#f5f2e8}
+  .print-header{display:flex;align-items:center;gap:18px;margin-bottom:14px;padding-bottom:10px;border-bottom:2px solid var(--lujan-dorado,#a08d5b)}
+  .print-header-text{display:flex;flex-direction:column}
+  .print-header-text .brand{font-family:'Montserrat',sans-serif;font-size:20px;font-weight:700;color:var(--lujan-verde,#1e5236);letter-spacing:.03em}
+  .print-header-text .brand .mark{color:var(--lujan-dorado,#a08d5b);font-weight:800;letter-spacing:.06em}
+  .print-header-text .mes{font-size:14px;color:var(--text-muted);margin-top:2px}
+  header{background:linear-gradient(135deg,var(--lujan-verde) 0%,var(--lujan-verde-claro) 100%);color:#fff;padding:18px 28px 16px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 8px rgba(30,82,54,.15);position:relative;overflow:hidden}
+  header::before{content:"";position:absolute;right:-30px;top:-30px;width:140px;height:140px;background:radial-gradient(circle,rgba(241,217,143,.08) 0%,transparent 70%);pointer-events:none}
+  .header-left{display:flex;align-items:baseline;gap:12px;position:relative;z-index:1}
+  header h1{font-family:'Montserrat',sans-serif;font-size:22px;letter-spacing:.04em;font-weight:700;color:#fff}
+  header h1 .lujan-mark{color:var(--lujan-dorado-brillo);font-weight:800;letter-spacing:.08em}
+  header .subtitle{font-family:'Montserrat',sans-serif;font-size:10px;font-weight:600;color:var(--lujan-dorado-claro);opacity:.85;letter-spacing:.18em;text-transform:uppercase}
+  .sync-status{font-size:11px;display:flex;align-items:center;gap:6px;color:rgba(255,255,255,.75);position:relative;z-index:1;font-family:'Montserrat',sans-serif;font-weight:500}
   .sync-dot{width:7px;height:7px;border-radius:50%;background:#4caf50}
   .sync-dot.offline{background:#ff9800}.sync-dot.error{background:#f44336}
-  .header-right{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:flex-end}
-  .mode-toggle{display:flex;gap:2px;background:rgba(245,242,238,.08);border-radius:8px;padding:3px}
-  .mode-toggle button{background:none;border:none;color:rgba(245,242,238,.55);font-family:'DM Sans',sans-serif;font-size:11px;padding:5px 10px;border-radius:5px;cursor:pointer;font-weight:500;display:flex;align-items:center;gap:5px;transition:all .15s;letter-spacing:.02em}
-  .mode-toggle button.active{background:rgba(245,242,238,.95);color:var(--text)}
-  .mode-toggle button:hover:not(.active){color:rgba(245,242,238,.9)}
+  .header-right{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:flex-end;position:relative;z-index:1}
+  .mode-toggle{display:flex;gap:2px;background:rgba(241,217,143,.14);border-radius:8px;padding:3px;position:relative;z-index:1}
+  .mode-toggle button{background:none;border:none;color:rgba(255,255,255,.75);font-family:'Montserrat',sans-serif;font-size:11px;padding:5px 10px;border-radius:5px;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:5px;transition:all .15s;letter-spacing:.03em}
+  .mode-toggle button.active{background:var(--lujan-dorado-brillo);color:var(--lujan-verde)}
+  .mode-toggle button:hover:not(.active){color:#fff}
   /* === Modo Escritorio (PC): más ancho, más denso === */
   body.mode-escritorio .main{max-width:1200px;padding:28px 32px 0}
   body.mode-escritorio .form-grid{grid-template-columns:repeat(3,1fr);gap:16px}
@@ -262,10 +274,23 @@ img{max-width:100%}
   .print-total td{font-weight:700;background:var(--surface2)}
   .print-total-general td{background:var(--ingreso-bg);color:var(--ingreso);font-size:15px;padding:12px 8px}
   @media print{
+    @page{size:A4 portrait;margin:14mm}
+    html,body{background:#fff!important;color:#000!important;height:auto!important}
     body *{visibility:hidden!important}
     #modal-listado-fijos-overlay,#modal-listado-fijos-overlay *{visibility:visible!important}
-    #modal-listado-fijos-overlay{position:absolute!important;inset:0!important;background:#fff!important;padding:0!important;display:block!important}
-    #modal-listado-fijos{box-shadow:none!important;max-width:100%!important;border-radius:0!important;padding:16px!important}
+    #modal-listado-fijos-overlay{position:static!important;background:#fff!important;padding:0!important;margin:0!important;display:block!important;height:auto!important;max-height:none!important;overflow:visible!important}
+    #modal-listado-fijos{background:#fff!important;box-shadow:none!important;max-width:100%!important;width:100%!important;max-height:none!important;height:auto!important;overflow:visible!important;border-radius:0!important;padding:0!important;margin:0!important}
+    #listado-fijos-content{overflow:visible!important;max-height:none!important}
+    .print-tbl{page-break-inside:auto}
+    .print-tbl tr{page-break-inside:avoid;page-break-after:auto}
+    .print-seccion-title{page-break-after:avoid}
+    .print-tbl td{border-bottom:1px solid #d6d1c6!important;color:#1e5236!important}
+    .print-tbl th{background:#f6f2ea!important;color:#1e5236!important}
+    .print-tbl tr.row-blanco td{height:36px}
+    .print-total td{background:#f1d98f!important;color:#1e5236!important;font-weight:700}
+    .print-total-general td{background:#1e5236!important;color:#fff!important;font-weight:700}
+    .print-seccion-title{color:#1e5236!important;border-bottom-color:#a08d5b!important}
+    #listado-fijos-titulo{color:#1e5236!important}
     .no-print{display:none!important}
   }
   @media(max-width:640px){.dash-top-kpis{grid-template-columns:1fr}.dash-grid-2{grid-template-columns:1fr}.kpi-row{grid-template-columns:1fr 1fr}.chart-wrap{height:200px}}
@@ -276,8 +301,9 @@ img{max-width:100%}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <header>
   <div class="header-left">
-    <h1>Farmacia Luján</h1>
-    <span class="subtitle">Registros</span>
+    <img class="lujan-logo" src="data:image/jpeg;base64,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" alt="Farmacia Luján">
+    <h1>Farmacia <span class="lujan-mark">LUJÁN</span></h1>
+    <span class="subtitle">Registros diarios</span>
   </div>
   <div class="header-right">
     <div class="mode-toggle" role="tablist" aria-label="Modo de visualización">
@@ -583,6 +609,7 @@ img{max-width:100%}
 // Conectado al Google Sheet vía Apps Script. localStorage es cache offline.
 const MODO_DEMO=false;
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycby6SHhFIaaCcQDLkbdHkySO-N-dfIkRzKmXL9SL5FFuggpiQ3piqfBJLaOxWAqc0_4q/exec';
+const LOGO_URI='data:image/jpeg;base64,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';
 let tipo='Egresos',records=[],filtroActivo='todos',scriptURL=SCRIPT_URL;
 let syncState='offline'; // 'offline' | 'loading' | 'ok' | 'error'
 let histSearch='',histFiltroAnio='',histFiltroMes='',histFiltroMetodo='';
@@ -965,7 +992,19 @@ function showTab(t){const tabs={mes:'tab-mes',dashboard:'tab-dashboard',cargar:'
 // === Pestaña FIJOS MENSUALES: checklist mensual de gastos fijos ===
 function fmtMesPill(anio,mes){return NOMBRES_MES_CORTOS[mes-1]+'-'+String(anio).slice(-2)}
 function getRegistrosMes(anio,mes){return records.filter(r=>{if(!r.fecha)return false;const[y,m]=String(r.fecha).split('-');return parseInt(y)===anio&&parseInt(m)===mes})}
-function matchChecklistItem(reg,item){if(reg.tipo!=='Egresos')return false;if(reg.categoria!==item.categoria)return false;if(reg.subcategoria!==item.subcategoria)return false;if(reg.descripcion!==item.descripcion)return false;if(item.obsMatch){const obs=String(reg.observaciones||'').toLowerCase();const patrones=item.obsMatch.split('|');return patrones.some(p=>obs.includes(p.toLowerCase()))}return true}
+function _norm(s){return String(s||'').toLowerCase().trim().replace(/\s+/g,' ').replace(/[áä]/g,'a').replace(/[éë]/g,'e').replace(/[íï]/g,'i').replace(/[óö]/g,'o').replace(/[úü]/g,'u').replace(/ñ/g,'n')}
+function matchChecklistItem(reg,item){
+  if(reg.tipo!=='Egresos')return false;
+  const rCat=_norm(reg.categoria),rSub=_norm(reg.subcategoria),rDesc=_norm(reg.descripcion),rObs=_norm(reg.observaciones);
+  const iCat=_norm(item.categoria),iSub=_norm(item.subcategoria),iDesc=_norm(item.descripcion);
+  // match exacto en cat+sub+desc
+  const exacto=(rCat===iCat && rSub===iSub && rDesc===iDesc);
+  // match tolerante: misma subcategoria Y (descripcion contiene palabra clave o observaciones la contiene)
+  const tolerante=(rSub===iSub && (rDesc.includes(iDesc)||iDesc.includes(rDesc)||rObs.includes(iDesc)));
+  if(!exacto && !tolerante)return false;
+  if(item.obsMatch){const patrones=item.obsMatch.split('|');return patrones.some(p=>rObs.includes(_norm(p)))}
+  return true;
+}
 function calcularMesesConPendientes(){const hoy=new Date();const yEnd=hoy.getFullYear();const mEnd=hoy.getMonth()+1;let yStart=yEnd,mStart=mEnd;const fechas=records.filter(r=>r.fecha&&r.tipo==='Egresos').map(r=>String(r.fecha)).filter(f=>/^\d{4}-\d{2}/.test(f));if(fechas.length){const minF=fechas.sort()[0];const[y0,m0]=minF.split('-').map(Number);if(y0<yStart||(y0===yStart&&m0<mStart)){yStart=y0;mStart=m0}}const result=[];let y=yStart,m=mStart;let safety=0;while((y<yEnd||(y===yEnd&&m<=mEnd))&&safety++<60){const regs=getRegistrosMes(y,m);let pendientes=0;CHECKLIST_RECURRENTES.forEach(item=>{const matches=regs.filter(r=>matchChecklistItem(r,item));if(matches.length===0)pendientes++});if(pendientes>0)result.push({anio:y,mes:m,pendientes});m++;if(m>12){m=1;y++}}return result}
 function seleccionarMes(anio,mes){anioActual=anio;mesActual=mes;renderMes()}
 function renderMes(){const pillsCont=document.getElementById('pills-meses');if(!pillsCont)return;const mesesPend=calcularMesesConPendientes();const cont=document.getElementById('checklist-container');if(!mesesPend.length){pillsCont.innerHTML='';cont.innerHTML='<div class="empty-state"><span class="emoji">✅</span>¡Todo al día!<br><span style="font-size:12px;color:var(--text-muted)">No hay gastos fijos pendientes en ningún mes.</span></div>';return}const exists=mesesPend.some(m=>m.anio===anioActual&&m.mes===mesActual);if(!exists){const ult=mesesPend[mesesPend.length-1];anioActual=ult.anio;mesActual=ult.mes}pillsCont.innerHTML=mesesPend.map(m=>{const active=(m.anio===anioActual&&m.mes===mesActual)?' active':'';return`<button class="pill-mes${active}" onclick="seleccionarMes(${m.anio},${m.mes})">${fmtMesPill(m.anio,m.mes)}<span class="badge">${m.pendientes}</span></button>`}).join('');const regs=getRegistrosMes(anioActual,mesActual);const secciones={};CHECKLIST_RECURRENTES.forEach(item=>{const matches=regs.filter(r=>matchChecklistItem(r,item));const done=matches.length>0;const monto=matches.reduce((s,r)=>s+r.monto,0);if(!secciones[item.seccion])secciones[item.seccion]=[];secciones[item.seccion].push({...item,done,matches,monto})});cont.innerHTML=Object.entries(secciones).map(([seccion,items])=>`<div class="checklist-section"><h3>${seccion}</h3>${items.map(it=>`<div class="checklist-item${it.done?' done':''}" onclick="cargarDesdeChecklist('${it.clave}')"><div class="check">${it.done?'✓':''}</div><div class="info"><div class="name">${it.nombre}</div><div class="meta">${it.subcategoria} › ${it.descripcion}</div></div><div class="right-info">${it.done?(it.matches.length>1?it.matches.length+' pagos · ':'')+'$'+fmt(it.monto):'Pendiente'}</div></div>`).join('')}</div>`).join('')}
@@ -978,7 +1017,14 @@ function abrirListadoFijos(){
     if(!secciones[item.seccion])secciones[item.seccion]=[];
     secciones[item.seccion].push(item.nombre);
   });
+  const mesNom=NOMBRES_MES[mesActual-1]+' '+anioActual;
   let html='';
+  html+='<div class="print-header">';
+  html+='<img class="print-logo" src="'+LOGO_URI+'" alt="Farmacia Luján">';
+  html+='<div class="print-header-text">';
+  html+='<div class="brand">FARMACIA <span class="mark">LUJÁN</span></div>';
+  html+='<div class="mes">Planilla de gastos fijos — '+mesNom+'</div>';
+  html+='</div></div>';
   for(const seccion in secciones){
     html+='<div class="print-seccion-title">'+seccion+'</div>';
     html+='<table class="print-tbl"><thead><tr><th style="width:28%">Concepto</th><th style="width:18%">Fecha de pago</th><th class="right" style="width:18%">Monto</th><th>Observaciones</th></tr></thead><tbody>';
@@ -989,7 +1035,7 @@ function abrirListadoFijos(){
     html+='</tbody></table>';
   }
   html+='<table class="print-tbl"><tbody><tr class="print-total-general"><td colspan="2" class="right">TOTAL FIJOS DEL MES</td><td class="right"></td><td></td></tr></tbody></table>';
-  document.getElementById('listado-fijos-titulo').textContent='Planilla de fijos — '+NOMBRES_MES[mesActual-1]+' '+anioActual;
+  document.getElementById('listado-fijos-titulo').textContent='Planilla de fijos — '+mesNom;
   document.getElementById('listado-fijos-content').innerHTML=html;
   document.getElementById('modal-listado-fijos-overlay').classList.remove('hidden');
 }
