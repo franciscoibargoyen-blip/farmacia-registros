@@ -131,8 +131,42 @@
   <div class="list" id="lista"></div>
 
   <div class="footer">
-    Los registros se bajan del Sheet por su Apps Script.<br>
-    "Ya revisado" se guarda <strong>solo en este navegador</strong>. Si abrís desde otra compu, vuelven a aparecer.
+    <strong>Qué hace cada botón:</strong><br>
+    ✓ <strong>Corregir código</strong> — un click; pone el código del plan en la columna O del Sheet. Para "sin código" o "código no coincide".<br>
+    ✨ <strong>Agregar al plan</strong> — para combinaciones nuevas legítimas; agrega la cuenta a OPCIONES con un código nuevo y opcionalmente le pone el código a los registros existentes con esa combinación.<br>
+    ↺ <strong>Recategorizar</strong> — para cuando se cargó mal; cambia cat/sub/desc del registro a una combinación existente del plan.<br>
+    ⊝ <strong>Solo aprobar</strong> — marca como revisado en este navegador sin tocar el Sheet.
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="modal-agregar">
+  <div class="modal">
+    <h2>✨ Agregar al plan v4.1</h2>
+    <div class="sub" id="agregar-sub"></div>
+    <div class="field">
+      <label>Categoría</label>
+      <input type="text" id="agregar-cat" readonly style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:14px;background:var(--surface2)">
+    </div>
+    <div class="field">
+      <label>Subcategoría</label>
+      <input type="text" id="agregar-sub-txt" readonly style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:14px;background:var(--surface2)">
+    </div>
+    <div class="field">
+      <label>Descripción</label>
+      <input type="text" id="agregar-desc" readonly style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:14px;background:var(--surface2)">
+    </div>
+    <div class="field">
+      <label>Código nuevo <span style="color:var(--text-muted);font-weight:400;text-transform:none;letter-spacing:0">(sugerido: <strong id="agregar-cod-sug"></strong>)</span></label>
+      <input type="text" id="agregar-cod" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-family:monospace;font-size:14px">
+    </div>
+    <div class="field" style="display:flex;align-items:center;gap:8px">
+      <input type="checkbox" id="agregar-actualizar" checked style="width:16px;height:16px">
+      <label for="agregar-actualizar" style="margin:0;text-transform:none;letter-spacing:0;font-weight:400;font-size:13px;color:var(--text)">También poner este código a todos los registros existentes con esta misma combinación</label>
+    </div>
+    <div class="btns">
+      <button class="btn btn-recat" onclick="cerrarAgregarPlan()">Cancelar</button>
+      <button class="btn btn-ok" onclick="confirmarAgregarPlan()">Agregar al plan</button>
+    </div>
   </div>
 </div>
 
@@ -269,20 +303,15 @@ function describirKeys(obj){
 
 // === Clasificación: diagnóstico del registro ===
 function diagnosticar(reg){
-  // Solo analizamos egresos — los ingresos del plan son solo 2 y la app los fuerza
   if(reg.tipo!=='Egresos')return null;
   const rCat=norm(reg.categoria),rSub=norm(reg.subcategoria),rDesc=norm(reg.descripcion);
-  // Match exacto cat+sub+desc en plan
   const matchExacto=PLAN.find(p=>norm(p.categoria)===rCat && norm(p.subcategoria)===rSub && norm(p.descripcion)===rDesc);
   const codigoReg=String(reg.codigo||'').trim();
-
   if(matchExacto){
-    // combo existe en el plan. ¿el codigo coincide?
     if(!codigoReg)return{motivo:'sin-codigo',label:'Sin código',esperado:matchExacto.codigo,sugerido:matchExacto};
     if(codigoReg!==matchExacto.codigo)return{motivo:'codigo-mal',label:'Código no coincide',esperado:matchExacto.codigo,sugerido:matchExacto};
     return null;
   }
-  // combo NO está en el plan → es nueva
   return{motivo:'combo-nuevo',label:'Combinación nueva',esperado:null,sugerido:null};
 }
 
@@ -376,13 +405,109 @@ function renderItem(reg,diag){
     </div>
   </div>
   <div class="acciones">
-    <button class="btn btn-ok" onclick="aprobar('${escapeHtml(reg.id)}')">✓ Aprobar</button>
+    ${diag.motivo==='sin-codigo'||diag.motivo==='codigo-mal' ? `<button class="btn btn-ok" onclick="fixCodigo('${escapeHtml(reg.id)}')" title="Pone el código correcto según el plan">✓ Corregir código (${diag.esperado})</button>` : `<button class="btn btn-ok" onclick="abrirAgregarPlan('${escapeHtml(reg.id)}')">✨ Agregar al plan</button>`}
     <button class="btn btn-recat" onclick="abrirRecat('${escapeHtml(reg.id)}')">↺ Recategorizar</button>
+    <button class="btn btn-skip" onclick="aprobar('${escapeHtml(reg.id)}')" title="Marca como revisado sin tocar nada">⊝ Solo aprobar</button>
   </div>
 </div>`;
 }
 
 function escapeHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+// === Corregir código con 1 click (sin-codigo o codigo-mal) ===
+async function fixCodigo(id){
+  const reg=registros.find(r=>r.id===id);
+  if(!reg)return;
+  const diag=diagnosticar(reg);
+  if(!diag||!diag.sugerido){showToast('No hay código sugerido','err');return}
+  const nuevoCodigo=diag.esperado;
+  const payload={...reg,codigo:nuevoCodigo};
+  try{
+    const resp=await fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'editar',payload})});
+    const data=await resp.json();
+    if(!resp.ok||!data.ok||data.error)throw new Error(data.error||'HTTP '+resp.status);
+    reg.codigo=nuevoCodigo;
+    revisados.add(reg.id);persistRevisados();
+    showToast('✓ Código '+nuevoCodigo+' asignado','ok');
+    renderLista();
+  }catch(e){
+    showToast('✗ Error: '+e.message,'err');
+  }
+}
+
+// === Agregar al plan (nueva combinación) ===
+let regParaPlan=null;
+function sugerirCodigo(cat,sub){
+  // Busca los códigos existentes en el plan para esa categoría+subcategoría y sugiere el próximo
+  const existentes=PLAN.filter(p=>p.categoria===cat && p.subcategoria===sub).map(p=>p.codigo);
+  if(!existentes.length){
+    // Nueva subcategoría: miramos los códigos de la categoría y sugerimos X.Y.1 con nueva Y
+    const deCat=PLAN.filter(p=>p.categoria===cat).map(p=>p.codigo);
+    if(!deCat.length)return 'X.1';
+    const nums=deCat.map(c=>c.split('.').slice(0,2).join('.')).filter(Boolean);
+    const unicos=[...new Set(nums)].sort();
+    const prefijos=unicos.map(u=>u.split('.').map(Number));
+    const maxY=Math.max(...prefijos.map(p=>p[1]));
+    return (prefijos[0][0])+'.'+(maxY+1)+'.1';
+  }
+  // Misma subcategoría: tomamos el formato del primero (X.Y.Z) y sumamos 1 al último
+  const partes=existentes[0].split('.');
+  if(partes.length===3){
+    const nums=existentes.map(c=>parseInt(c.split('.')[2])||0);
+    return partes[0]+'.'+partes[1]+'.'+(Math.max(...nums)+1);
+  }
+  if(partes.length===2){
+    const nums=existentes.map(c=>parseInt(c.split('.')[1])||0);
+    return partes[0]+'.'+(Math.max(...nums)+1);
+  }
+  return '';
+}
+function abrirAgregarPlan(id){
+  const reg=registros.find(r=>r.id===id);
+  if(!reg)return;
+  regParaPlan=reg;
+  document.getElementById('agregar-sub').innerHTML=`Vas a agregar <strong>${escapeHtml(reg.descripcion||'(sin descripción)')}</strong> como una cuenta nueva del plan.`;
+  document.getElementById('agregar-cat').value=reg.categoria||'';
+  document.getElementById('agregar-sub-txt').value=reg.subcategoria||'';
+  document.getElementById('agregar-desc').value=reg.descripcion||'';
+  const sugerido=sugerirCodigo(reg.categoria,reg.subcategoria);
+  document.getElementById('agregar-cod-sug').textContent=sugerido||'(no pude sugerir)';
+  document.getElementById('agregar-cod').value=sugerido||'';
+  document.getElementById('agregar-actualizar').checked=true;
+  document.getElementById('modal-agregar').classList.remove('hidden');
+}
+function cerrarAgregarPlan(){document.getElementById('modal-agregar').classList.add('hidden');regParaPlan=null}
+async function confirmarAgregarPlan(){
+  if(!regParaPlan)return;
+  const codigo=document.getElementById('agregar-cod').value.trim();
+  const actualizarRegistros=document.getElementById('agregar-actualizar').checked;
+  if(!codigo){showToast('Falta el código','err');return}
+  const payload={tipo:regParaPlan.tipo||'Egresos',categoria:regParaPlan.categoria,subcategoria:regParaPlan.subcategoria,descripcion:regParaPlan.descripcion,codigo,actualizarRegistros};
+  try{
+    const resp=await fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'agregar_opcion',payload})});
+    const data=await resp.json();
+    if(!resp.ok||!data.ok||data.error)throw new Error(data.error||'HTTP '+resp.status);
+    // Agregar al PLAN local para que no aparezca más como "combo-nuevo"
+    PLAN.push({codigo,categoria:regParaPlan.categoria,subcategoria:regParaPlan.subcategoria,descripcion:regParaPlan.descripcion});
+    // Actualizar registros locales
+    if(actualizarRegistros){
+      registros.forEach(r=>{
+        if(norm(r.categoria)===norm(regParaPlan.categoria)&&norm(r.subcategoria)===norm(regParaPlan.subcategoria)&&norm(r.descripcion)===norm(regParaPlan.descripcion)){
+          r.codigo=codigo;
+        }
+      });
+    } else {
+      regParaPlan.codigo=codigo;
+    }
+    revisados.add(regParaPlan.id);persistRevisados();
+    cerrarAgregarPlan();
+    const n=data.data?.registrosActualizados??0;
+    showToast(`✓ Agregado al plan${actualizarRegistros?` · ${n} registros corregidos`:''}`,'ok');
+    renderLista();
+  }catch(e){
+    showToast('✗ Error: '+e.message,'err');
+  }
+}
 
 // === Aprobar ===
 function aprobar(id){
