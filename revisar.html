@@ -234,6 +234,39 @@ function showToast(msg,tipo){const t=document.getElementById('toast');t.textCont
 function setStatus(html,kind){const c=document.getElementById('status-container');if(!html){c.innerHTML='';return}c.innerHTML=`<div class="status ${kind||''}">${html}</div>`}
 function persistRevisados(){try{localStorage.setItem('rev_revisados',JSON.stringify([...revisados]))}catch(e){}}
 
+// Busca recursivamente el primer array que parezca contener registros (con fecha+tipo o similar)
+function extraerRegistros(obj,prof){
+  prof=prof||0;
+  if(prof>5)return null;
+  if(Array.isArray(obj)){
+    if(obj.length===0)return obj;
+    const sample=obj[0];
+    if(sample && typeof sample==='object' && (sample.fecha||sample.tipo||sample.monto||sample.descripcion||sample.id))return obj;
+    return null;
+  }
+  if(obj && typeof obj==='object'){
+    // Keys donde típicamente vive el array
+    for(const k of ['data','records','registros','rows','result','items','list']){
+      if(k in obj){
+        const r=extraerRegistros(obj[k],prof+1);
+        if(r)return r;
+      }
+    }
+    // Buscar en cualquier otra key
+    for(const k of Object.keys(obj)){
+      const r=extraerRegistros(obj[k],prof+1);
+      if(r)return r;
+    }
+  }
+  return null;
+}
+function describirKeys(obj){
+  if(!obj||typeof obj!=='object')return typeof obj;
+  if(Array.isArray(obj))return '[array len='+obj.length+']';
+  const keys=Object.keys(obj).slice(0,8);
+  return '{'+keys.map(k=>k+': '+(typeof obj[k])).join(', ')+'}';
+}
+
 // === Clasificación: diagnóstico del registro ===
 function diagnosticar(reg){
   // Solo analizamos egresos — los ingresos del plan son solo 2 y la app los fuerza
@@ -263,8 +296,9 @@ async function cargarDesdeSheet(){
     if(!resp.ok)throw new Error('HTTP '+resp.status);
     const data=await resp.json();
     if(data.error)throw new Error(data.error);
-    registros=(data.data||data.records||data||[]).filter(r=>r&&r.id);
-    if(!registros.length&&Array.isArray(data))registros=data;
+    // Busca el primer array de registros donde sea que esté
+    registros=extraerRegistros(data);
+    if(!registros)throw new Error('No encontré array de registros en la respuesta. Keys: '+describirKeys(data));
     const fecha=new Date().toLocaleString('es-AR',{dateStyle:'medium',timeStyle:'short'});
     setStatus(`<span>✓ Sheet sincronizado · ${registros.length} registros · ${fecha}</span>`,'ok');
     setTimeout(()=>setStatus(''),4000);
