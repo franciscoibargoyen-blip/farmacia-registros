@@ -1,0 +1,426 @@
+<title>Revisión de cargas · Farmacia Luján</title>
+<meta name="description" content="Revisor de registros nuevos cargados por Mer en Farmacia Luján: aprobar o recategorizar los que no coinciden con el plan de cuentas v4.1.">
+<meta name="claude:search" content="Panel privado de Fran para revisar los registros cargados por Mer en Farmacia Luján que no coinciden con el plan de cuentas v4.1. Permite aprobar tal cual o recategorizar a una combinación del plan existente. Marca como revisados localmente para que no reaparezcan.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&family=Montserrat:wght@400;600;700;800&display=swap');
+  :root{
+    --bg:#f5f2ee;--surface:#fff;--surface2:#faf9f7;--border:#e4dfd8;
+    --text:#1a1714;--text-muted:#8a8078;
+    --egreso:#c0392b;--ingreso:#1a6b3c;--warn:#b7791f;
+    --lujan-verde:#1e5236;--lujan-verde-claro:#2c6b4a;
+    --lujan-dorado:#a08d5b;--lujan-dorado-claro:#e3cc8c;--lujan-dorado-brillo:#f1d98f;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:40px}
+  header{background:linear-gradient(135deg,var(--lujan-verde) 0%,var(--lujan-verde-claro) 100%);color:#fff;padding:18px max(28px,env(safe-area-inset-right,0px)) 16px max(28px,env(safe-area-inset-left,0px));display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 8px rgba(30,82,54,.15);position:relative;overflow:hidden;flex-wrap:wrap;gap:14px}
+  header::before{content:"";position:absolute;right:-30px;top:-30px;width:140px;height:140px;background:radial-gradient(circle,rgba(241,217,143,.08) 0%,transparent 70%);pointer-events:none}
+  .head-l{display:flex;align-items:center;gap:14px;position:relative;z-index:1;min-width:0}
+  .logo{width:48px;height:48px;border-radius:50%;object-fit:cover;box-shadow:0 2px 6px rgba(0,0,0,.2);flex-shrink:0;background:#f5f2e8}
+  .head-l h1{font-family:'Montserrat',sans-serif;font-size:19px;letter-spacing:.04em;font-weight:700;color:#fff;line-height:1.1}
+  .head-l h1 .mark{color:var(--lujan-dorado-brillo);font-weight:800;letter-spacing:.08em}
+  .head-l .subtitle{font-family:'Montserrat',sans-serif;font-size:10px;font-weight:600;color:var(--lujan-dorado-claro);opacity:.9;letter-spacing:.16em;text-transform:uppercase;margin-top:3px}
+  .head-r{display:flex;align-items:center;gap:10px;position:relative;z-index:1}
+  .btn-refresh{background:var(--lujan-dorado-brillo);color:var(--lujan-verde);border:none;border-radius:8px;padding:9px 16px;font-family:'Montserrat',sans-serif;font-weight:700;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:7px;letter-spacing:.02em;transition:transform .1s}
+  .btn-refresh:hover{transform:translateY(-1px)}
+  .btn-refresh:disabled{opacity:.6;cursor:wait}
+  .main{max-width:980px;margin:0 auto;padding:22px max(16px,env(safe-area-inset-left,0px)) 0 max(16px,env(safe-area-inset-right,0px))}
+  .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+  .sum-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+  .sum-card .label{font-size:11px;color:var(--text-muted);letter-spacing:.08em;text-transform:uppercase;font-weight:600}
+  .sum-card .val{font-family:'DM Serif Display',serif;font-size:22px;margin-top:4px;color:var(--text)}
+  .sum-card.alert{border-color:var(--lujan-dorado)}
+  .sum-card.alert .val{color:var(--lujan-dorado)}
+  .filtros{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+  .filtros label{font-size:12px;color:var(--text-muted);font-weight:600}
+  .filtros select{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-family:inherit;font-size:13px;color:var(--text)}
+  .list{display:flex;flex-direction:column;gap:10px}
+  .item{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:1fr auto;gap:14px;align-items:start}
+  .item .info{min-width:0}
+  .item .reason{display:inline-block;background:var(--lujan-dorado-brillo);color:var(--lujan-verde);font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:4px;margin-bottom:6px}
+  .item .reason.sin-codigo{background:#fde4c4;color:#a04012}
+  .item .reason.combo-nuevo{background:#f1d98f;color:#8a6420}
+  .item .reason.codigo-mal{background:#f4c7c1;color:#9c2c1c}
+  .item .desc{font-weight:700;font-size:15px;color:var(--text)}
+  .item .path{font-size:12px;color:var(--text-muted);margin-top:3px}
+  .item .meta{font-size:12px;color:var(--text-muted);margin-top:6px;display:flex;flex-wrap:wrap;gap:12px}
+  .item .meta .monto{font-family:'DM Serif Display',serif;font-size:16px;color:var(--egreso)}
+  .item .meta .monto.ingreso{color:var(--ingreso)}
+  .item .meta .fecha{font-weight:600}
+  .item .meta .obs{font-style:italic;flex-basis:100%}
+  .acciones{display:flex;flex-direction:column;gap:6px;flex-shrink:0}
+  .btn{border:none;border-radius:6px;padding:8px 12px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;justify-content:center;transition:all .12s}
+  .btn-ok{background:var(--lujan-verde);color:#fff}
+  .btn-ok:hover{background:var(--lujan-verde-claro)}
+  .btn-recat{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+  .btn-recat:hover{background:var(--lujan-dorado-brillo);border-color:var(--lujan-dorado)}
+  .btn-skip{background:none;color:var(--text-muted);font-size:11px;padding:4px 8px}
+  .btn-skip:hover{color:var(--text)}
+  .empty{text-align:center;padding:60px 20px;color:var(--text-muted)}
+  .empty .big{font-size:56px;margin-bottom:10px}
+  .empty .msg{font-family:'DM Serif Display',serif;font-size:20px;color:var(--text)}
+  .status{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:10px;margin-bottom:14px;font-size:13px;color:var(--text-muted)}
+  .status.loading{background:#fef8ed;border-color:#f1d98f;color:#8a6420}
+  .status.error{background:#fdf3f2;border-color:#f4c7c1;color:#9c2c1c}
+  .status.ok{background:#f0f8f4;border-color:#b8dcc4;color:#1a6b3c}
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
+  .modal-overlay.hidden{display:none}
+  .modal{background:var(--surface);border-radius:16px;padding:22px;max-width:500px;width:100%;max-height:90vh;overflow-y:auto}
+  .modal h2{font-family:'Montserrat',sans-serif;font-size:17px;font-weight:700;color:var(--lujan-verde);margin-bottom:4px}
+  .modal .sub{font-size:12px;color:var(--text-muted);margin-bottom:16px}
+  .modal .field{margin-bottom:12px}
+  .modal .field label{display:block;font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600;margin-bottom:4px}
+  .modal .field select{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:14px;background:var(--surface)}
+  .modal .btns{display:flex;gap:10px;margin-top:14px}
+  .modal .btns .btn{flex:1;padding:10px 14px;font-size:14px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--lujan-verde);color:#fff;padding:12px 20px;border-radius:8px;font-weight:600;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:200;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+  .toast.show{opacity:1}
+  .toast.err{background:#9c2c1c}
+  .footer{text-align:center;padding:30px 20px;font-size:12px;color:var(--text-muted)}
+  .footer code{background:var(--surface);padding:2px 6px;border-radius:4px;font-size:11px}
+  @media(max-width:640px){
+    .summary{grid-template-columns:1fr 1fr}
+    .sum-card:first-child{grid-column:1/-1}
+    .item{grid-template-columns:1fr}
+    .acciones{flex-direction:row;flex-wrap:wrap}
+    .acciones .btn{flex:1}
+  }
+</style>
+<header>
+  <div class="head-l">
+    <img class="logo" src="" alt="Farmacia Luján" id="logo">
+    <div>
+      <h1>Farmacia <span class="mark">LUJÁN</span></h1>
+      <div class="subtitle">Revisión de cargas</div>
+    </div>
+  </div>
+  <div class="head-r">
+    <button class="btn-refresh" id="btn-refresh" onclick="cargarDesdeSheet()">🔄 Refrescar</button>
+  </div>
+</header>
+
+<div class="main">
+  <div id="status-container"></div>
+
+  <div class="summary">
+    <div class="sum-card alert">
+      <div class="label">Para revisar</div>
+      <div class="val" id="sum-pendientes">—</div>
+    </div>
+    <div class="sum-card">
+      <div class="label">Total cargados</div>
+      <div class="val" id="sum-total">—</div>
+    </div>
+    <div class="sum-card">
+      <div class="label">Ya revisados</div>
+      <div class="val" id="sum-revisados">—</div>
+    </div>
+  </div>
+
+  <div class="filtros">
+    <label>Mes:</label>
+    <select id="f-mes" onchange="renderLista()"></select>
+    <label style="margin-left:14px">Mostrar:</label>
+    <select id="f-estado" onchange="renderLista()">
+      <option value="pendientes">Solo pendientes</option>
+      <option value="todos">Todos (incluye revisados)</option>
+    </select>
+    <button class="btn-skip" onclick="limpiarRevisados()" title="Olvidar los que marcaste revisados">↶ Limpiar revisados locales</button>
+  </div>
+
+  <div class="list" id="lista"></div>
+
+  <div class="footer">
+    Los registros se bajan del Sheet por su Apps Script.<br>
+    "Ya revisado" se guarda <strong>solo en este navegador</strong>. Si abrís desde otra compu, vuelven a aparecer.
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="modal-recat">
+  <div class="modal">
+    <h2>Recategorizar al plan v4.1</h2>
+    <div class="sub" id="recat-sub"></div>
+    <div class="field">
+      <label>Categoría</label>
+      <select id="recat-cat" onchange="recatCambioCat()"></select>
+    </div>
+    <div class="field">
+      <label>Subcategoría</label>
+      <select id="recat-sub-sel" onchange="recatCambioSub()"></select>
+    </div>
+    <div class="field">
+      <label>Descripción</label>
+      <select id="recat-desc"></select>
+    </div>
+    <div class="btns">
+      <button class="btn btn-recat" onclick="cerrarRecat()">Cancelar</button>
+      <button class="btn btn-ok" onclick="confirmarRecat()">Guardar cambios</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// === Configuración ===
+const SCRIPT_URL='https://script.google.com/macros/s/AKfycby6SHhFIaaCcQDLkbdHkySO-N-dfIkRzKmXL9SL5FFuggpiQ3piqfBJLaOxWAqc0_4q/exec';
+const LOGO_URI='data:image/jpeg;base64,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';
+
+// Plan de cuentas v4.1 (22/12/2026)
+const PLAN=[
+  {codigo:'1.1.1',categoria:'Compras',subcategoria:'Medicamentos',descripcion:'Droguería Premium'},
+  {codigo:'1.1.2',categoria:'Compras',subcategoria:'Medicamentos',descripcion:'Acofar'},
+  {codigo:'1.1.3',categoria:'Compras',subcategoria:'Medicamentos',descripcion:'Droguería Cataneo'},
+  {codigo:'1.1.4',categoria:'Compras',subcategoria:'Medicamentos',descripcion:'Droguería Sur'},
+  {codigo:'1.1.5',categoria:'Compras',subcategoria:'Medicamentos',descripcion:'Droguería Moreno'},
+  {codigo:'1.1.6',categoria:'Compras',subcategoria:'Medicamentos',descripcion:'Droguería Paso'},
+  {codigo:'1.1.7',categoria:'Compras',subcategoria:'Medicamentos',descripcion:'Droguería Latina'},
+  {codigo:'1.1.8',categoria:'Compras',subcategoria:'Medicamentos',descripcion:'Laboratorio Monserrat'},
+  {codigo:'1.2.1',categoria:'Compras',subcategoria:'Perfumería',descripcion:'Accesorios Once'},
+  {codigo:'1.2.2',categoria:'Compras',subcategoria:'Perfumería',descripcion:'Almohadillas terapeuticas'},
+  {codigo:'1.2.3',categoria:'Compras',subcategoria:'Perfumería',descripcion:'Frantic'},
+  {codigo:'1.2.4',categoria:'Compras',subcategoria:'Perfumería',descripcion:'Proveedor Alicates/Limas/Pinzas'},
+  {codigo:'1.2.5',categoria:'Compras',subcategoria:'Perfumería',descripcion:'Babelito'},
+  {codigo:'1.2.6',categoria:'Compras',subcategoria:'Perfumería',descripcion:'Esmaltes otros'},
+  {codigo:'1.2.7',categoria:'Compras',subcategoria:'Perfumería',descripcion:'Varios'},
+  {codigo:'2.1',categoria:'Personal',subcategoria:'Remuneraciones',descripcion:'Sueldos'},
+  {codigo:'2.2',categoria:'Personal',subcategoria:'Remuneraciones',descripcion:'Adicionales'},
+  {codigo:'2.3',categoria:'Personal',subcategoria:'Remuneraciones',descripcion:'Aguinaldo y vacaciones'},
+  {codigo:'2.4',categoria:'Personal',subcategoria:'Cargas',descripcion:'Cargas sociales'},
+  {codigo:'2.5',categoria:'Personal',subcategoria:'Otros',descripcion:'Uniformes'},
+  {codigo:'3.1',categoria:'Local',subcategoria:'Alquiler',descripcion:'Alquiler'},
+  {codigo:'3.2',categoria:'Local',subcategoria:'Servicios públicos',descripcion:'Luz'},
+  {codigo:'3.3',categoria:'Local',subcategoria:'Servicios públicos',descripcion:'Gas'},
+  {codigo:'3.4',categoria:'Local',subcategoria:'Servicios públicos',descripcion:'Agua'},
+  {codigo:'3.5',categoria:'Local',subcategoria:'Seguridad',descripcion:'Alarma'},
+  {codigo:'3.6',categoria:'Local',subcategoria:'Seguridad',descripcion:'Seguro'},
+  {codigo:'3.7',categoria:'Local',subcategoria:'Limpieza',descripcion:'Servicio de limpieza'},
+  {codigo:'3.8',categoria:'Local',subcategoria:'Limpieza',descripcion:'Insumos de limpieza'},
+  {codigo:'3.9',categoria:'Local',subcategoria:'Mantenimiento',descripcion:'Reparaciones y materiales'},
+  {codigo:'4.1',categoria:'Administración',subcategoria:'Comunicaciones',descripcion:'Internet'},
+  {codigo:'4.2',categoria:'Administración',subcategoria:'Comunicaciones',descripcion:'Celular'},
+  {codigo:'4.3',categoria:'Administración',subcategoria:'Honorarios',descripcion:'Contador'},
+  {codigo:'4.4',categoria:'Administración',subcategoria:'Oficina',descripcion:'Librería y papelería'},
+  {codigo:'4.5',categoria:'Administración',subcategoria:'Oficina',descripcion:'Agua mineral'},
+  {codigo:'4.6',categoria:'Administración',subcategoria:'Trámites',descripcion:'Trámites y aranceles'},
+  {codigo:'4.7',categoria:'Administración',subcategoria:'Sistemas',descripcion:'Software de gestión'},
+  {codigo:'4.8',categoria:'Administración',subcategoria:'Otros',descripcion:'Gastos varios'},
+  {codigo:'5.1',categoria:'Comercial',subcategoria:'Publicidad',descripcion:'Publicidad y redes sociales'},
+  {codigo:'5.2',categoria:'Comercial',subcategoria:'Logística',descripcion:'Envíos'},
+  {codigo:'6.1',categoria:'Impuestos',subcategoria:'Municipales',descripcion:'Servicio urbano'},
+  {codigo:'6.2',categoria:'Impuestos',subcategoria:'Municipales',descripcion:'Tasa de Seguridad e Higiene'},
+  {codigo:'6.3',categoria:'Impuestos',subcategoria:'Provinciales',descripcion:'Ingresos Brutos'},
+  {codigo:'6.4',categoria:'Impuestos',subcategoria:'Nacionales',descripcion:'IVA'},
+  {codigo:'6.5',categoria:'Impuestos',subcategoria:'Nacionales',descripcion:'Impuesto a las Ganancias'},
+  {codigo:'7.1',categoria:'Financieros',subcategoria:'Bancos',descripcion:'Gastos bancarios'},
+  {codigo:'7.2',categoria:'Financieros',subcategoria:'Intereses',descripcion:'Intereses y costo de cambiar cheques'},
+  {codigo:'7.3',categoria:'Financieros',subcategoria:'Cobranzas',descripcion:'Comisiones de tarjetas y billeteras'},
+  {codigo:'8.1',categoria:'Inversiones',subcategoria:'Equipamiento',descripcion:'Computadoras y equipos'},
+  {codigo:'8.2',categoria:'Inversiones',subcategoria:'General',descripcion:'Varios'},
+  {codigo:'9.1',categoria:'No son gasto',subcategoria:'Retiros',descripcion:'Retiros de socios'},
+  {codigo:'9.2',categoria:'No son gasto',subcategoria:'Canje de fondos',descripcion:'Cambio de cheques'}
+];
+const NOMBRES_MES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+let registros=[];
+let revisados=new Set();
+try{revisados=new Set(JSON.parse(localStorage.getItem('rev_revisados')||'[]'))}catch(e){}
+
+// === Utilidades ===
+function norm(s){return String(s||'').toLowerCase().trim().replace(/\s+/g,' ').replace(/[áä]/g,'a').replace(/[éë]/g,'e').replace(/[íï]/g,'i').replace(/[óö]/g,'o').replace(/[úü]/g,'u').replace(/ñ/g,'n')}
+function fmt(n){return new Intl.NumberFormat('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Math.abs(Number(n)||0))}
+function fmtFecha(f){if(!f)return'';const[y,m,d]=String(f).split('-');return `${d}/${m}/${y}`}
+function showToast(msg,tipo){const t=document.getElementById('toast');t.textContent=msg;t.className='toast show'+(tipo==='err'?' err':'');setTimeout(()=>{t.className='toast'},2800)}
+function setStatus(html,kind){const c=document.getElementById('status-container');if(!html){c.innerHTML='';return}c.innerHTML=`<div class="status ${kind||''}">${html}</div>`}
+function persistRevisados(){try{localStorage.setItem('rev_revisados',JSON.stringify([...revisados]))}catch(e){}}
+
+// === Clasificación: diagnóstico del registro ===
+function diagnosticar(reg){
+  // Solo analizamos egresos — los ingresos del plan son solo 2 y la app los fuerza
+  if(reg.tipo!=='Egresos')return null;
+  const rCat=norm(reg.categoria),rSub=norm(reg.subcategoria),rDesc=norm(reg.descripcion);
+  // Match exacto cat+sub+desc en plan
+  const matchExacto=PLAN.find(p=>norm(p.categoria)===rCat && norm(p.subcategoria)===rSub && norm(p.descripcion)===rDesc);
+  const codigoReg=String(reg.codigo||'').trim();
+
+  if(matchExacto){
+    // combo existe en el plan. ¿el codigo coincide?
+    if(!codigoReg)return{motivo:'sin-codigo',label:'Sin código',esperado:matchExacto.codigo,sugerido:matchExacto};
+    if(codigoReg!==matchExacto.codigo)return{motivo:'codigo-mal',label:'Código no coincide',esperado:matchExacto.codigo,sugerido:matchExacto};
+    return null;
+  }
+  // combo NO está en el plan → es nueva
+  return{motivo:'combo-nuevo',label:'Combinación nueva',esperado:null,sugerido:null};
+}
+
+// === Fetch del Sheet ===
+async function cargarDesdeSheet(){
+  const btn=document.getElementById('btn-refresh');
+  btn.disabled=true;btn.textContent='🔄 Cargando…';
+  setStatus('<span>Bajando registros del Sheet…</span>','loading');
+  try{
+    const resp=await fetch(SCRIPT_URL+'?action=listar',{method:'GET'});
+    if(!resp.ok)throw new Error('HTTP '+resp.status);
+    const data=await resp.json();
+    if(data.error)throw new Error(data.error);
+    registros=(data.data||data.records||data||[]).filter(r=>r&&r.id);
+    if(!registros.length&&Array.isArray(data))registros=data;
+    const fecha=new Date().toLocaleString('es-AR',{dateStyle:'medium',timeStyle:'short'});
+    setStatus(`<span>✓ Sheet sincronizado · ${registros.length} registros · ${fecha}</span>`,'ok');
+    setTimeout(()=>setStatus(''),4000);
+    poblarFiltroMes();
+    renderLista();
+  }catch(e){
+    setStatus(`<span>✗ Error: ${e.message}. Revisá que el Apps Script esté deployado.</span>`,'error');
+  }finally{
+    btn.disabled=false;btn.textContent='🔄 Refrescar';
+  }
+}
+
+// === Filtros y render ===
+function poblarFiltroMes(){
+  const sel=document.getElementById('f-mes');
+  const meses=new Set();
+  registros.forEach(r=>{if(r.fecha){const ym=String(r.fecha).slice(0,7);meses.add(ym)}});
+  const arr=[...meses].sort().reverse();
+  const hoy=new Date();const mesHoy=hoy.getFullYear()+'-'+String(hoy.getMonth()+1).padStart(2,'0');
+  sel.innerHTML='<option value="">Todos</option>'+arr.map(ym=>{
+    const[y,m]=ym.split('-');const nom=NOMBRES_MES[parseInt(m)-1]+' '+y;
+    return `<option value="${ym}"${ym===mesHoy?' selected':''}>${nom}</option>`;
+  }).join('');
+}
+
+function filtrar(){
+  const mes=document.getElementById('f-mes').value;
+  const estado=document.getElementById('f-estado').value;
+  return registros
+    .filter(r=>!mes || String(r.fecha||'').startsWith(mes))
+    .map(r=>({reg:r,diag:diagnosticar(r)}))
+    .filter(x=>x.diag!==null)
+    .filter(x=>estado==='todos' || !revisados.has(x.reg.id));
+}
+
+function renderLista(){
+  const items=filtrar();
+  const lista=document.getElementById('lista');
+  // Summary
+  const pendientes=registros.filter(r=>{const d=diagnosticar(r);return d&&!revisados.has(r.id)}).length;
+  const totales=registros.length;
+  document.getElementById('sum-pendientes').textContent=pendientes;
+  document.getElementById('sum-total').textContent=totales;
+  document.getElementById('sum-revisados').textContent=revisados.size;
+
+  if(!items.length){
+    const hayFiltro=document.getElementById('f-mes').value;
+    lista.innerHTML=`<div class="empty"><div class="big">${pendientes===0?'✅':'🔎'}</div><div class="msg">${pendientes===0?'Todo revisado':'Nada para el filtro elegido'}</div><div style="margin-top:8px;font-size:13px">${pendientes===0?'No hay cargas nuevas sin revisar. Buen trabajo.':'Probá con otro mes o mostrá los ya revisados.'}</div></div>`;
+    return;
+  }
+  // Ordenar por fecha desc
+  items.sort((a,b)=>String(b.reg.fecha||'').localeCompare(String(a.reg.fecha||'')));
+  lista.innerHTML=items.map(({reg,diag})=>renderItem(reg,diag)).join('');
+}
+
+function renderItem(reg,diag){
+  const motivoClass=diag.motivo;
+  const label=diag.label;
+  const sugerencia=diag.sugerido?`<div class="path" style="color:var(--lujan-verde);font-weight:600;margin-top:4px">→ Debería ser código <strong>${diag.esperado}</strong> (${diag.sugerido.categoria} › ${diag.sugerido.subcategoria} › ${diag.sugerido.descripcion})</div>`:'';
+  const montoFmt='-$'+fmt(reg.monto);
+  const obs=reg.observaciones?`<span class="obs">💬 ${escapeHtml(reg.observaciones)}</span>`:'';
+  const codActual=reg.codigo?`<span style="font-family:monospace;background:var(--surface2);padding:2px 6px;border-radius:4px">cod: ${escapeHtml(reg.codigo)}</span>`:'<span style="color:var(--egreso)">sin código</span>';
+  return `
+<div class="item" data-id="${escapeHtml(reg.id)}">
+  <div class="info">
+    <span class="reason ${motivoClass}">${label}</span>
+    <div class="desc">${escapeHtml(reg.descripcion||'(sin descripción)')}</div>
+    <div class="path">${escapeHtml(reg.categoria||'?')} › ${escapeHtml(reg.subcategoria||'?')}</div>
+    ${sugerencia}
+    <div class="meta">
+      <span class="fecha">${fmtFecha(reg.fecha)}</span>
+      <span class="monto">${montoFmt}</span>
+      ${codActual}
+      ${obs}
+    </div>
+  </div>
+  <div class="acciones">
+    <button class="btn btn-ok" onclick="aprobar('${escapeHtml(reg.id)}')">✓ Aprobar</button>
+    <button class="btn btn-recat" onclick="abrirRecat('${escapeHtml(reg.id)}')">↺ Recategorizar</button>
+  </div>
+</div>`;
+}
+
+function escapeHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+// === Aprobar ===
+function aprobar(id){
+  revisados.add(id);
+  persistRevisados();
+  showToast('✓ Marcado como revisado','ok');
+  renderLista();
+}
+
+function limpiarRevisados(){
+  if(!revisados.size){showToast('No había nada marcado','ok');return}
+  revisados.clear();persistRevisados();
+  showToast('↶ Lista de revisados limpiada','ok');
+  renderLista();
+}
+
+// === Recategorizar ===
+let regEnEdicion=null;
+function abrirRecat(id){
+  const reg=registros.find(r=>r.id===id);
+  if(!reg)return;
+  regEnEdicion=reg;
+  document.getElementById('recat-sub').innerHTML=`<strong>${escapeHtml(reg.descripcion||'(sin descripción)')}</strong><br>Actual: ${escapeHtml(reg.categoria||'?')} › ${escapeHtml(reg.subcategoria||'?')}`;
+  const cats=[...new Set(PLAN.map(p=>p.categoria))].sort();
+  const catSel=document.getElementById('recat-cat');
+  catSel.innerHTML='<option value="">— Elegí categoría —</option>'+cats.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+  document.getElementById('recat-sub-sel').innerHTML='<option value="">— Elegí subcategoría —</option>';
+  document.getElementById('recat-desc').innerHTML='<option value="">— Elegí descripción —</option>';
+  document.getElementById('modal-recat').classList.remove('hidden');
+}
+function recatCambioCat(){
+  const cat=document.getElementById('recat-cat').value;
+  const subs=[...new Set(PLAN.filter(p=>p.categoria===cat).map(p=>p.subcategoria))].sort();
+  document.getElementById('recat-sub-sel').innerHTML='<option value="">— Elegí subcategoría —</option>'+subs.map(s=>`<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+  document.getElementById('recat-desc').innerHTML='<option value="">— Elegí descripción —</option>';
+}
+function recatCambioSub(){
+  const cat=document.getElementById('recat-cat').value;
+  const sub=document.getElementById('recat-sub-sel').value;
+  const descs=PLAN.filter(p=>p.categoria===cat && p.subcategoria===sub);
+  document.getElementById('recat-desc').innerHTML='<option value="">— Elegí descripción —</option>'+descs.map(p=>`<option value="${escapeHtml(p.descripcion)}" data-cod="${escapeHtml(p.codigo)}">${escapeHtml(p.descripcion)} (${escapeHtml(p.codigo)})</option>`).join('');
+}
+function cerrarRecat(){document.getElementById('modal-recat').classList.add('hidden');regEnEdicion=null}
+
+async function confirmarRecat(){
+  const cat=document.getElementById('recat-cat').value;
+  const sub=document.getElementById('recat-sub-sel').value;
+  const descSel=document.getElementById('recat-desc');
+  const desc=descSel.value;
+  const cod=descSel.selectedOptions[0]?.dataset.cod||'';
+  if(!cat||!sub||!desc){showToast('Elegí los tres campos','err');return}
+  if(!regEnEdicion){return}
+  const payload={...regEnEdicion,categoria:cat,subcategoria:sub,descripcion:desc,codigo:cod};
+  try{
+    const resp=await fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'editar',payload})});
+    const data=await resp.json();
+    if(!resp.ok||data.error)throw new Error(data.error||'HTTP '+resp.status);
+    // Reflejar cambios locales
+    Object.assign(regEnEdicion,{categoria:cat,subcategoria:sub,descripcion:desc,codigo:cod});
+    revisados.add(regEnEdicion.id);
+    persistRevisados();
+    cerrarRecat();
+    showToast('✓ Recategorizado y guardado','ok');
+    renderLista();
+  }catch(e){
+    showToast('✗ Error al guardar: '+e.message,'err');
+  }
+}
+
+// === Init ===
+document.getElementById('logo').src=LOGO_URI;
+cargarDesdeSheet();
+</script>
+</content>
+</invoke>
